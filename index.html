@@ -951,7 +951,12 @@ window.forwardMessageToOffice = async function(studentName, batch, messageText) 
     "2 - مكتب التواصل وشؤون الطلاب\n" +
     "3 - مكتب المبادرات والأنشطة الاجتماعية"
   );
-
+window.forwardMessageFromBtn = function(btn) {
+  const student = btn.getAttribute("data-student") || "غير مذكور";
+  const batch   = btn.getAttribute("data-batch") || "-";
+  const msg     = btn.getAttribute("data-message") || "";
+  window.forwardMessageToOffice(student, batch, msg);
+};
   const officeMap = { "1": "care", "2": "relations", "3": "initiatives" };
   const targetOffice = officeMap[choice];
   if (!targetOffice) return alert("تم إلغاء التحويل.");
@@ -1380,6 +1385,17 @@ flushSadaOfflineQueue();
                     <button onclick="requestDelete('${msg.firebaseKey}')" title="حذف الرسالة" class="p-2 rounded-xl hover:bg-rose-500/20 text-rose-400 transition-all">
                       <i data-lucide="trash-2" class="w-4 h-4"></i>
                     </button>
+                    <button
+  type="button"
+  data-student="${escapeHTML(msg.senderName || msg.name || 'غير مذكور')}"
+  data-batch="${escapeHTML(msg.batch || '-')}"
+  data-message="${escapeHTML(msg.content || '')}"
+  onclick="forwardMessageFromBtn(this)"
+  title="تحويل إلى مكتب"
+  class="p-2 rounded-lg text-sky-400 hover:bg-sky-500/10 transition"
+>
+  <i data-lucide="send" class="w-4 h-4"></i>
+</button>
                   </div>
                 </div>
 
