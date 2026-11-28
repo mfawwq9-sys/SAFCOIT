@@ -938,7 +938,69 @@
       const app = initializeApp(firebaseConfig);
       const db = getDatabase(app);
       const messagesRef = ref(db, "saraha_messages");
+const forwardedRef = ref(db, "forwarded_messages");
 
+const SADA_QUEUE_KEY = "sada_sawtak_forward_queue_v1";
+const getSadaQueue = () => JSON.parse(localStorage.getItem(SADA_QUEUE_KEY)) || [];
+const saveSadaQueue = (q) => localStorage.setItem(SADA_QUEUE_KEY, JSON.stringify(q));
+
+window.forwardMessageToOffice = async function(studentName, batch, messageText) {
+  const choice = prompt(
+    "اختر رقم المكتب المراد تحويل الرسالة إليه:\n" +
+    "1 - مكتب الرعاية والتكافل والخدمات الطلابية\n" +
+    "2 - مكتب التواصل وشؤون الطلاب\n" +
+    "3 - مكتب المبادرات والأنشطة الاجتماعية"
+  );
+
+  const officeMap = { "1": "care", "2": "relations", "3": "initiatives" };
+  const targetOffice = officeMap[choice];
+  if (!targetOffice) return alert("تم إلغاء التحويل.");
+
+  const adminNote = prompt("أضف ملاحظة أو توجيهاً للمكتب (اختياري):") || "";
+
+  const payload = {
+    studentName: studentName || "غير مذكور",
+    batch: batch || "-",
+    message: messageText || "",
+    targetOffice,
+    adminNote: adminNote.trim(),
+    status: "جديدة",
+    officeReply: "",
+    createdAt: Date.now()
+  };
+
+  if (navigator.onLine) {
+    try {
+      await push(forwardedRef, payload);
+      alert("تم تحويل الرسالة بنجاح إلى المكتب المختص!");
+      return;
+    } catch (_) {}
+  }
+
+  const q = getSadaQueue();
+  q.push(payload);
+  saveSadaQueue(q);
+  alert("الإنترنت مقطوع: تم حفظ التحويل محلياً وسيُرسل تلقائياً عند عودة الشبكة.");
+};
+
+async function flushSadaOfflineQueue() {
+  if (!navigator.onLine) return;
+  const q = getSadaQueue();
+  if (!q.length) return;
+
+  const remaining = [];
+  for (const item of q) {
+    try {
+      await push(forwardedRef, item);
+    } catch (_) {
+      remaining.push(item);
+    }
+  }
+  saveSadaQueue(remaining);
+}
+
+window.addEventListener("online", flushSadaOfflineQueue);
+flushSadaOfflineQueue();
       // حالة التطبيق
       let messages = [];
       let selectedMood = "";
